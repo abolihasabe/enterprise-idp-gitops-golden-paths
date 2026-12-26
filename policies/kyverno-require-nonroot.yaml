@@ -1,0 +1,54 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: require-nonroot-and-limits
+  annotations:
+    policies.kyverno.io/title: Require Non-Root & Resource Limits
+    policies.kyverno.io/category: Platform Security & FinOps
+    policies.kyverno.io/severity: high
+    policies.kyverno.io/description: >-
+      Enforces non-root execution and explicit CPU/memory requests & limits across
+      all application namespaces for security compliance and predictable bin-packing.
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: check-run-as-non-root
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchLabels:
+                  platform-tier: application
+      validate:
+        message: "Containers must set securityContext.runAsNonRoot=true."
+        pattern:
+          spec:
+            containers:
+              - securityContext:
+                  runAsNonRoot: true
+                  allowPrivilegeEscalation: false
+
+    - name: require-resource-requests-limits
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaceSelector:
+                matchLabels:
+                  platform-tier: application
+      validate:
+        message: "Every container must declare CPU/memory requests and limits."
+        pattern:
+          spec:
+            containers:
+              - resources:
+                  requests:
+                    cpu: "?*"
+                    memory: "?*"
+                  limits:
+                    cpu: "?*"
+                    memory: "?*"

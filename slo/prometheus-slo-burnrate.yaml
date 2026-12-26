@@ -1,0 +1,55 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: service-slo-burnrate-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: availability.slo.999
+      interval: 30s
+      rules:
+        # Fast-burn page: 2% of 30-day error budget consumed in 1 hour (14.4x burn rate)
+        - alert: ServiceSLOBurnRateCritical
+          expr: |
+            (
+              sum by (service, namespace) (rate(http_requests_total{code=~"5.."}[1h]))
+              /
+              sum by (service, namespace) (rate(http_requests_total[1h]))
+            ) > (14.4 * 0.001)
+            and
+            (
+              sum by (service, namespace) (rate(http_requests_total{code=~"5.."}[5m]))
+              /
+              sum by (service, namespace) (rate(http_requests_total[5m]))
+            ) > (14.4 * 0.001)
+          for: 2m
+          labels:
+            severity: critical
+            slo_target: "99.9%"
+          annotations:
+            summary: "Fast error-budget burn on {{ $labels.service }}"
+            description: "5xx error ratio exceeds 14.4x burn rate over both 1h and 5m windows."
+
+        # Slow-burn ticket: 5% of 30-day error budget consumed in 6 hours (6x burn rate)
+        - alert: ServiceSLOBurnRateWarning
+          expr: |
+            (
+              sum by (service, namespace) (rate(http_requests_total{code=~"5.."}[6h]))
+              /
+              sum by (service, namespace) (rate(http_requests_total[6h]))
+            ) > (6 * 0.001)
+            and
+            (
+              sum by (service, namespace) (rate(http_requests_total{code=~"5.."}[30m]))
+              /
+              sum by (service, namespace) (rate(http_requests_total[30m]))
+            ) > (6 * 0.001)
+          for: 15m
+          labels:
+            severity: warning
+            slo_target: "99.9%"
+          annotations:
+            summary: "Sustained error-budget burn on {{ $labels.service }}"
+            description: "5xx error ratio exceeds 6x burn rate over both 6h and 30m windows."

@@ -1,0 +1,41 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: platform-microservices-fleet
+  namespace: argocd
+spec:
+  goTemplate: true
+  generators:
+    - clusters:
+        selector:
+          matchLabels:
+            managed-by: platform-gitops
+            env: prod
+  template:
+    metadata:
+      name: 'platform-addons-{{ .name }}'
+      labels:
+        cloud: '{{ index .metadata.labels "cloud" }}'
+        env: prod
+    spec:
+      project: platform-standard
+      source:
+        repoURL: https://github.com/example-org/platform-gitops-config.git
+        targetRevision: main
+        path: 'clusters/{{ index .metadata.labels "cloud" }}/addons'
+      destination:
+        server: '{{ .server }}'
+        namespace: platform-system
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m

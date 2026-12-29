@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Validate Backstage, ArgoCD, Kyverno, and Prometheus YAML manifests
+        run: |
+          pip install --quiet pyyaml
+          python -c "
+          import pathlib, yaml
+          files = list(pathlib.Path('.').rglob('*.yaml')) + list(pathlib.Path('.').rglob('*.yml'))
+          assert files, 'No YAML files found'
+          for f in sorted(files):
+              with open(f) as fh:
+                  docs = list(yaml.safe_load_all(fh))
+              print(f'OK: {f} ({len(docs)} doc(s))')
+          "

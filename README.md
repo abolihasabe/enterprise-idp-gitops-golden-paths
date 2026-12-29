@@ -1,5 +1,7 @@
 # Enterprise Internal Developer Platform (IDP) & GitOps Golden Paths
 
+[![CI](https://github.com/abolihasabe/enterprise-idp-gitops-golden-paths/actions/workflows/ci.yml/badge.svg)](https://github.com/abolihasabe/enterprise-idp-gitops-golden-paths/actions/workflows/ci.yml)
+
 Reference architecture for standardizing multi-cloud microservice delivery across **100+ Kubernetes clusters** and **12+ engineering teams** using **Backstage Golden Path templates**, **ArgoCD `ApplicationSet` GitOps**, **Kyverno Policy-as-Code**, and **multi-window SLO burn-rate alerting**.
 
 > **Note:** Sanitized reference blueprint built from scratch — zero employer code or proprietary data.
